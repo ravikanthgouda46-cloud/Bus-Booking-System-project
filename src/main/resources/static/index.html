@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bus Booking Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="container d-flex align-items-center justify-content-between">
+    <div class="brand"><i class="bi bi-bus-front-fill"></i> Bus Booking Desk</div>
+    <div class="nav-pills-lite">
+      <button class="navbtn active" data-view="book"><i class="bi bi-search me-1"></i>Book tickets</button>
+      <button class="navbtn" data-view="manage"><i class="bi bi-ticket-detailed me-1"></i>Manage bookings</button>
+    </div>
+  </div>
+</nav>
+
+<!-- =============== VIEW 1: SEARCH + BOOK =============== -->
+<section id="viewBook">
+  <div class="hero">
+    <div class="container">
+      <form class="search-card" id="searchForm" novalidate>
+        <div class="sf-field">
+          <i class="bi bi-geo-alt-fill"></i>
+          <div><label for="sSource">From</label><input id="sSource" list="cityList" autocomplete="off" placeholder="Source city"></div>
+        </div>
+        <button type="button" class="swap" id="btnSwap" aria-label="Swap source and destination"><i class="bi bi-arrow-left-right"></i></button>
+        <div class="sf-field">
+          <i class="bi bi-geo-alt"></i>
+          <div><label for="sDest">To</label><input id="sDest" list="cityList" autocomplete="off" placeholder="Destination city"></div>
+        </div>
+        <div class="sf-field sf-date">
+          <i class="bi bi-calendar3"></i>
+          <div><label for="sDate">Travel date</label><input type="date" id="sDate"></div>
+        </div>
+        <div class="quick">
+          <button type="button" id="btnToday">Today</button>
+          <button type="button" id="btnTomorrow">Tomorrow</button>
+        </div>
+        <button class="btn btn-search" type="submit">Search buses</button>
+      </form>
+      <datalist id="cityList"></datalist>
+      <div class="text-danger-emphasis small mt-2 d-none search-error" id="searchError"></div>
+    </div>
+  </div>
+
+  <div class="container py-4">
+    <!-- popular routes (before first search) -->
+    <div id="popular">
+      <h2 class="section-title">Popular routes</h2>
+      <div class="row g-3" id="popularRoutes"></div>
+      <h2 class="section-title mt-4">All routes from</h2>
+      <div id="routeIndex" class="route-index"></div>
+    </div>
+
+    <!-- results -->
+    <div id="results" class="d-none">
+      <div class="result-head">
+        <div>
+          <h2 class="h5 m-0" id="resTitle"></h2>
+          <div class="muted" id="resSub"></div>
+        </div>
+        <button class="btn btn-outline-dark btn-sm d-lg-none" data-bs-toggle="collapse" data-bs-target="#filters"><i class="bi bi-funnel me-1"></i>Filters</button>
+      </div>
+      <div class="row g-3">
+        <aside class="col-lg-3">
+          <div class="collapse d-lg-block" id="filters">
+            <div class="filter-box">
+              <div class="d-flex justify-content-between align-items-center mb-2"><strong>Filters</strong>
+                <button class="btn btn-link btn-sm p-0" id="btnClearFilters">Clear all</button></div>
+              <div class="f-group"><div class="f-title">Bus type</div>
+                <label><input type="checkbox" data-ftype="ac"> AC</label>
+                <label><input type="checkbox" data-ftype="nonac"> Non-AC</label>
+                <label><input type="checkbox" data-ftype="sleeper"> Sleeper</label>
+                <label><input type="checkbox" data-ftype="seater"> Seater</label></div>
+              <div class="f-group"><div class="f-title">Departure time</div>
+                <label><input type="checkbox" data-ftime="0"> Before 10 AM</label>
+                <label><input type="checkbox" data-ftime="1"> 10 AM - 5 PM</label>
+                <label><input type="checkbox" data-ftime="2"> 5 PM - 11 PM</label>
+                <label><input type="checkbox" data-ftime="3"> After 11 PM</label></div>
+              <div class="f-group"><div class="f-title">Max price: <span id="priceLabel"></span></div>
+                <input type="range" class="form-range" id="priceRange"></div>
+              <div class="f-group"><div class="f-title">Bus operator</div><div id="opFilters"></div></div>
+            </div>
+          </div>
+        </aside>
+        <div class="col-lg-9">
+          <div class="sortbar">
+            <span class="muted me-2">Sort by</span>
+            <button class="sortbtn active" data-sort="dep">Departure</button>
+            <button class="sortbtn" data-sort="price">Price</button>
+            <button class="sortbtn" data-sort="seats">Seats</button>
+            <button class="sortbtn" data-sort="rating">Rating</button>
+          </div>
+          <div id="busList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- =============== VIEW 2: MANAGE BOOKINGS =============== -->
+<section id="viewManage" class="d-none">
+  <div class="hero hero-slim">
+    <div class="container">
+      <div class="row g-3">
+        <div class="col-6 col-md-3"><div class="stat"><span id="stTickets">0</span><small>Tickets</small></div></div>
+        <div class="col-6 col-md-3"><div class="stat"><span id="stRevenue">0</span><small>Total fare</small></div></div>
+        <div class="col-6 col-md-3"><div class="stat"><span id="stBuses">0</span><small>Buses used</small></div></div>
+        <div class="col-6 col-md-3"><div class="stat"><span id="stRoutes">0</span><small>Routes booked</small></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="container py-4">
+    <section class="panel mb-4">
+      <ul class="nav nav-tabs report-tabs" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabRoute" type="button"><i class="bi bi-signpost-split me-1"></i>By route</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabDate" type="button"><i class="bi bi-calendar-event me-1"></i>By travel date</button></li>
+        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPassenger" type="button"><i class="bi bi-person me-1"></i>By passenger</button></li>
+      </ul>
+      <div class="tab-content p-3">
+        <div class="tab-pane fade show active" id="tabRoute">
+          <form class="row g-2 align-items-end" id="formRoute">
+            <div class="col-md-4"><label class="form-label" for="rSource">From</label><input class="form-control" id="rSource" list="cityList" required></div>
+            <div class="col-md-4"><label class="form-label" for="rDest">To</label><input class="form-control" id="rDest" list="cityList" required></div>
+            <div class="col-md-4"><button class="btn btn-ink w-100"><i class="bi bi-search me-1"></i>Find route tickets</button></div>
+          </form>
+        </div>
+        <div class="tab-pane fade" id="tabDate">
+          <form class="row g-2 align-items-end" id="formDate">
+            <div class="col-md-8"><label class="form-label" for="rDate">Travel date</label><input type="date" class="form-control" id="rDate" required></div>
+            <div class="col-md-4"><button class="btn btn-ink w-100"><i class="bi bi-search me-1"></i>Find tickets on this date</button></div>
+          </form>
+        </div>
+        <div class="tab-pane fade" id="tabPassenger">
+          <form class="row g-2 align-items-end" id="formPassenger">
+            <div class="col-md-8"><label class="form-label" for="rPassenger">Passenger name</label><input class="form-control" id="rPassenger" required></div>
+            <div class="col-md-4"><button class="btn btn-ink w-100"><i class="bi bi-search me-1"></i>Find passenger tickets</button></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 pb-2">
+        <h2 class="h5 m-0" id="tableTitle">All tickets</h2>
+        <div class="d-flex gap-2">
+          <button class="btn btn-outline-dark btn-sm d-none" id="btnClear"><i class="bi bi-x-circle me-1"></i>Show all tickets</button>
+          <button class="btn btn-signal btn-sm" id="btnNew"><i class="bi bi-plus-lg me-1"></i>Add ticket</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>ID</th><th>Passenger</th><th>Bus</th><th>Route</th><th>Date</th><th>Seat</th><th class="text-end">Fare</th><th class="text-end">Actions</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="empty d-none" id="empty"><i class="bi bi-ticket-detailed"></i><p class="mb-0">No tickets found.</p></div>
+      <div class="text-center p-4" id="loader"><div class="spinner-border text-secondary" role="status"></div></div>
+    </section>
+  </div>
+</section>
+
+<!-- Add / edit ticket -->
+<div class="modal fade" id="ticketModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <form class="modal-content ticket-form" id="ticketForm" novalidate>
+      <div class="modal-header"><h5 class="modal-title" id="modalTitle">Add ticket</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <div class="alert alert-danger d-none" id="formAlert" role="alert"></div>
+        <input type="hidden" id="bookingId">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label" for="passengerName">Passenger name</label><input class="form-control" id="passengerName" maxlength="100"><div class="invalid-feedback"></div></div>
+          <div class="col-md-6"><label class="form-label" for="busNumber">Bus number</label><input class="form-control" id="busNumber" maxlength="20" placeholder="KA01-AB1234"><div class="invalid-feedback"></div></div>
+          <div class="col-md-6"><label class="form-label" for="source">Source</label><input class="form-control" id="source" maxlength="50" list="cityList"><div class="invalid-feedback"></div></div>
+          <div class="col-md-6"><label class="form-label" for="destination">Destination</label><input class="form-control" id="destination" maxlength="50" list="cityList"><div class="invalid-feedback"></div></div>
+          <div class="col-md-4"><label class="form-label" for="travelDate">Travel date</label><input type="date" class="form-control" id="travelDate"><div class="invalid-feedback"></div></div>
+          <div class="col-md-4"><label class="form-label" for="seatNumber">Seat number (1-50)</label><input type="number" class="form-control" id="seatNumber" min="1" max="50"><div class="invalid-feedback"></div></div>
+          <div class="col-md-4"><label class="form-label" for="ticketFare">Ticket fare (₹)</label><input type="number" class="form-control" id="ticketFare" min="0.01" step="0.01"><div class="invalid-feedback"></div></div>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+        <button type="submit" class="btn btn-signal" id="btnSave">Save ticket</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Cancel ticket -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Cancel this ticket?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body" id="deleteText"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Keep ticket</button>
+      <button type="button" class="btn btn-danger" id="btnConfirmDelete">Cancel ticket</button></div>
+  </div></div>
+</div>
+
+<!-- Booking confirmed -->
+<div class="modal fade" id="successModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content ticket-form">
+    <div class="modal-header"><h5 class="modal-title"><i class="bi bi-check-circle-fill text-warning me-2"></i>Booking confirmed</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body" id="successBody"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Done</button>
+      <button type="button" class="btn btn-ink" id="btnSeeBookings">View my bookings</button></div>
+  </div></div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+  <div id="toast" class="toast align-items-center border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex"><div class="toast-body" id="toastBody"></div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
