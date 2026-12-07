@@ -50,6 +50,6 @@ Manage bookings: table with Edit / Cancel and reports by route, date and passeng
 
 Errors return JSON `{timestamp, status, error, message, fieldErrors}` with 400 (validation, duplicate seat) or 404.
 ## Deploy Link
-https://bus-booking-system-project-production.up.railway.app/
+https://bus-travel-booking-management-system-production-20a8dea1.up.railway.app
 ## Seat prices
 Upper deck = base fare, lower double = base + 100, lower single = base + 200.
